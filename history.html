@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <meta charset="UTF-8">
+  <title>Riwayat</title>
+  <style>
+    body { font-family: Arial; background:#0d1b2a; color:#e0e1dd; margin:0; }
+    nav { background:#1b263b; padding:15px; }
+    nav a { color:#e0e1dd; text-decoration:none; }
+    table { width:100%; border-collapse:collapse; margin-top:20px; background:#1b263b; }
+    th,td { border:1px solid #415a77; padding:10px; text-align:center; }
+    th { background:#0d1b2a; }
+
+    .riwayat-block { margin-bottom: 40px; }
+    .riwayat-kalkulasi {
+      text-align: left;
+      margin-top: 15px;
+      font-size: 16px;
+    }
+    .riwayat-grafik {
+      width: 60%;
+      height: 30vh;
+      margin: 20px 0;
+    }
+    .riwayat-grafik canvas {
+      width: 100% !important;
+      height: 100% !important;
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="index.html">back to home</a>
+  </nav>
+  <div class="container">
+    <h2>Riwayat</h2>
+    <div id="historyContainer"></div>
+  </div>
+
+<script>
+let history = JSON.parse(localStorage.getItem("historyKeuangan")) || [];
+const container = document.getElementById("historyContainer");
+
+if(history.length === 0){
+  container.innerHTML = "<p>Belum ada riwayat tabungan tersimpan.</p>";
+} else {
+  history.forEach((entry, idx) => {
+    // Hitung total pemasukan, pengeluaran, saldo
+    let totalPemasukan = entry.data.reduce((sum, item) => sum + item.pemasukan, 0);
+    let totalPengeluaran = entry.data.reduce((sum, item) => sum + item.pengeluaran, 0);
+    let sisaSaldo = totalPemasukan - totalPengeluaran;
+
+    // Analisis sederhana
+    let analisis = "";
+    if(sisaSaldo > 0){
+      analisis = "Saldo positif, keuangan cukup sehat.";
+    } else if(sisaSaldo < 0){
+      analisis = "Saldo negatif, pengeluaran lebih besar dari pemasukan.";
+    } else {
+      analisis = "Saldo nol, pemasukan sama dengan pengeluaran.";
+    }
+
+    // Buat blok riwayat
+    const block = document.createElement("div");
+    block.className = "riwayat-block";
+
+    // Isi HTML blok
+    block.innerHTML = `
+      <h3>Riwayat ke-${idx+1} (Disimpan: ${entry.tanggalSimpan})</h3>
+      <table>
+        <thead>
+          <tr><th>Tanggal</th><th>Pemasukan</th><th>Pengeluaran</th><th>Keterangan</th></tr>
+        </thead>
+        <tbody>
+          ${entry.data.map(item =>
+            `<tr><td>${item.tanggal}</td><td>${item.pemasukan}</td><td>${item.pengeluaran}</td><td>${item.keterangan}</td></tr>`
+          ).join("")}
+        </tbody>
+      </table>
+      <div class="riwayat-kalkulasi">
+        <p>Total Pemasukan: <b>${totalPemasukan}</b></p>
+        <p>Total Pengeluaran: <b>${totalPengeluaran}</b></p>
+        <p>Sisa Saldo: <b>${sisaSaldo}</b></p>
+        <p><i>${analisis}</i></p>
+      </div>
+      <div class="riwayat-grafik"><canvas id="chart${idx}"></canvas></div>
+    `;
+
+    container.appendChild(block);
+
+    // Render grafik untuk riwayat ini
+    const ctx = document.getElementById(`chart${idx}`).getContext('2d');
+    const labels = entry.data.map(item => item.tanggal);
+    const pemasukanData = entry.data.map(item => item.pemasukan);
+    const pengeluaranData = entry.data.map(item => item.pengeluaran);
+
+    new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: 'Pemasukan',
+            data: pemasukanData,
+            borderColor: '#4caf50',
+            backgroundColor: 'rgba(76, 175, 80, 0.2)',
+            fill: true,
+            tension: 0.3
+          },
+          {
+            label: 'Pengeluaran',
+            data: pengeluaranData,
+            borderColor: '#f44336',
+            backgroundColor: 'rgba(244, 67, 54, 0.2)',
+            fill: true,
+            tension: 0.3
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { labels: { color: '#e0e1dd' } }
+        },
+        scales: {
+          x: { ticks: { color: '#e0e1dd' } },
+          y: { ticks: { color: '#e0e1dd' } }
+        }
+      }
+    });
+  });
+}
+</script>
+
+</body>
+</html>
